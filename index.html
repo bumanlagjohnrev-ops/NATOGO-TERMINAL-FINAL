@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NAToGo Terminal Kiosk (Modern UI)</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #e9f4ff, #ffffff);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== Map Section ===== */
+    #map {
+      flex: 7;
+      background: linear-gradient(135deg, #a4d8ff 0%, #e6f7ff 100%);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 2px solid #d1e7ff;
+    }
+
+    #map::before {
+      content: 'CLSU CAMPUS MAP PREVIEW';
+      position: absolute;
+      color: #003e7e;
+      font-size: 34px;
+      font-weight: 700;
+      opacity: 0.2;
+      letter-spacing: 2px;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* ===== Sidebar (Dashboard) ===== */
+    #sidebar {
+      flex: 3;
+      background: #ffffff;
+      box-shadow: -6px 0 18px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      padding: 25px;
+      border-radius: 20px 0 0 20px;
+    }
+
+    h2 {
+      text-align: center;
+      color: #004aad;
+      margin-bottom: 10px;
+      font-size: 26px;
+      letter-spacing: 1px;
+    }
+
+    label {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      margin: 10px 0;
+      transition: all 0.3s ease;
+    }
+
+    select:focus, button:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 0 3px rgba(0,123,255,0.2);
+    }
+
+    #simulateBtn {
+      background: linear-gradient(to right, #007bff, #00b4d8);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    #simulateBtn:hover {
+      background: linear-gradient(to right, #0056b3, #0096c7);
+    }
+
+    #timeDisplay {
+      text-align: center;
+      margin-top: 5px;
+      font-size: 18px;
+      color: #444;
+      background: #f3f7fb;
+      border-radius: 8px;
+      padding: 8px;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    #rideHistory {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 15px;
+      background: #f9fbfd;
+      border-radius: 12px;
+      border: 1px solid #dce3ec;
+      padding: 12px;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .ride-entry {
+      background: white;
+      border-left: 5px solid #007bff;
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ride-entry:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .ride-entry strong {
+      color: #007bff;
+      font-size: 16px;
+    }
+
+    /* ===== Notification Overlay ===== */
+    #notification {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 30px 25px;
+      width: 360px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      animation: fadeInUp 0.4s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from {transform: translate(-50%, -60%) scale(0.9); opacity: 0;}
+      to {transform: translate(-50%, -50%) scale(1); opacity: 1;}
+    }
+
+    #notification h3 {
+      color: #004aad;
+      margin-bottom: 12px;
+      font-size: 22px;
+    }
+
+    #notification p {
+      margin: 6px 0;
+      font-size: 15px;
+      color: #333;
+    }
+
+    #timer {
+      font-weight: bold;
+      color: #e63946;
+      font-size: 20px;
+    }
+
+    #acceptBtn, #declineBtn {
+      width: 45%;
+      margin: 10px 5px 0;
+      font-size: 16px;
+      padding: 10px 0;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    #acceptBtn {
+      background: linear-gradient(to right, #28a745, #34ce57);
+      color: white;
+    }
+
+    #acceptBtn:hover {
+      background: linear-gradient(to right, #218838, #2ca04c);
+      transform: scale(1.05);
+    }
+
+    #declineBtn {
+      background: linear-gradient(to right, #dc3545, #f05d5e);
+      color: white;
+    }
+
+    #declineBtn:hover {
+      background: linear-gradient(to right, #b02a37, #e63946);
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div id="map">
+    <canvas id="mapCanvas" width="1000" height="700"></canvas>
+    <div id="notification">
+      <h3>🚗 New Ride Request</h3>
+      <p id="notifStudent"></p>
+      <p id="notifPickup"></p>
+      <p id="notifDestination"></p>
+      <p><strong>Fare:</strong> ₱20</p>
+      <p>⏱ Time remaining: <span id="timer">05:00</span></p>
+      <button id="acceptBtn">ACCEPT</button>
+      <button id="declineBtn">DECLINE</button>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <h2>NAToGo Terminal Kiosk</h2>
+    <label for="terminalSelect">Select Terminal:</label>
+    <select id="terminalSelect">
+      <option>Terminal 1</option>
+      <option>Terminal 2</option>
+      <option>Terminal 3</option>
+      <option>Terminal 4</option>
+      <option>Terminal 5</option>
+    </select>
+
+    <div id="timeDisplay"></div>
+    <button id="simulateBtn">➕ Simulate New Request</button>
+
+    <h3 style="color:#004aad; margin-top:20px;">Ride History</h3>
+    <div id="rideHistory"></div>
+  </div>
+
+  <script>
+    const rideHistoryData = {
+      'Terminal 1': [],
+      'Terminal 2': [],
+      'Terminal 3': [],
+      'Terminal 4': [],
+      'Terminal 5': []
+    };
+
+    const locations = [
+      'Main Gate',
+      'University Library (Main Library)',
+      'College of Agriculture (CA)',
+      'College of Arts and Social Sciences (CAS)',
+      'College of Business and Accountancy (CBA)',
+      'College of Education (COEd)',
+      'College of Engineering (COE)',
+      'College of Fisheries',
+      'College of Home Science and Industry',
+      'College of Science',
+      'College of Veterinary Science and Medicine (CVSM)'
+    ];
+
+    const timeDisplay = document.getElementById('timeDisplay');
+    function updateTime() {
+      const now = new Date();
+      timeDisplay.textContent = '🕒 Local Time: ' + now.toLocaleTimeString();
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    const terminalSelect = document.getElementById('terminalSelect');
+    const rideHistoryDiv = document.getElementById('rideHistory');
+
+    function renderRideHistory() {
+      const terminal = terminalSelect.value;
+      const rides = rideHistoryData[terminal];
+      rideHistoryDiv.innerHTML = rides.map(r => `
+        <div class='ride-entry'>
+          <strong>${r.name}</strong><br>
+          ${r.pickup} → ${r.destination}<br>
+          <em>Status:</em> ${r.status}<br>
+          <small>${r.timestamp}</small>
+        </div>`).join('');
+    }
+
+    terminalSelect.addEventListener('change', renderRideHistory);
+
+    const notification = document.getElementById('notification');
+    const notifStudent = document.getElementById('notifStudent');
+    const notifPickup = document.getElementById('notifPickup');
+    const notifDestination = document.getElementById('notifDestination');
+    const timerEl = document.getElementById('timer');
+
+    let timerInterval, countdown = 300;
+
+    const simulateBtn = document.getElementById('simulateBtn');
+    const mapCanvas = document.getElementById('mapCanvas');
+    const ctx = mapCanvas.getContext('2d');
+
+    function randomLocation() {
+      return {
+        x: Math.random() * mapCanvas.width,
+        y: Math.random() * mapCanvas.height
+      };
+    }
+
+    function drawMarkers(pickup, dest) {
+      ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+      ctx.beginPath();
+      ctx.moveTo(pickup.x, pickup.y);
+      ctx.lineTo(dest.x, dest.y);
+      ctx.strokeStyle = '#007bff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = 'blue';
+      ctx.beginPath();
+      ctx.arc(pickup.x, pickup.y, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'red';
+      ctx.beginPath();
+      ctx.arc(dest.x, dest.y, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function startCountdown(onExpire) {
+      countdown = 300;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        countdown--;
+        const mins = String(Math.floor(countdown / 60)).padStart(2, '0');
+        const secs = String(countdown % 60).padStart(2, '0');
+        timerEl.textContent = `${mins}:${secs}`;
+        if (countdown <= 0) {
+          clearInterval(timerInterval);
+          notification.style.display = 'none';
+          onExpire();
+        }
+      }, 1000);
+    }
+
+    simulateBtn.addEventListener('click', () => {
+      const studentName = 'Student ' + Math.floor(Math.random() * 100);
+      const pickup = locations[Math.floor(Math.random() * locations.length)];
+      const destination = locations[Math.floor(Math.random() * locations.length)];
+      notifStudent.textContent = `👤 Name: ${studentName}`;
+      notifPickup.textContent = `📍 Pickup: ${pickup}`;
+      notifDestination.textContent = `🏁 Destination: ${destination}`;
+      notification.style.display = 'block';
+
+      const pickupCoords = randomLocation();
+      const destCoords = randomLocation();
+      drawMarkers(pickupCoords, destCoords);
+      startCountdown(() => {});
+
+      document.getElementById('acceptBtn').onclick = () => {
+        clearInterval(timerInterval);
+        notification.style.display = 'none';
+        const terminal = terminalSelect.value;
+        setTimeout(() => {
+          rideHistoryData[terminal].unshift({
+            name: studentName,
+            pickup,
+            destination,
+            status: '✅ Completed',
+            timestamp: new Date().toLocaleString()
+          });
+          renderRideHistory();
+        }, 4000);
+      };
+
+      document.getElementById('declineBtn').onclick = () => {
+        clearInterval(timerInterval);
+        notification.style.display = 'none';
+      };
+    });
+
+    // initial render of history (empty)
+    renderRideHistory();
+  </script>
+</body>
+</html>
